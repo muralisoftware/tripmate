@@ -20,6 +20,8 @@ import {
   Coins,
   ShieldCheck,
   Check,
+  Lock,
+  KeyRound,
 } from 'lucide-react-native';
 
 import { COLORS } from '../../src/constants/colors';
@@ -35,6 +37,8 @@ import {
 } from '../../src/services/storage';
 import { AppSettings } from '../../src/types/note';
 import { requestNotificationPermissions } from '../../src/services/notificationService';
+import { isPinEnabled } from '../../src/services/pinService';
+import { PinLockScreen, PinLockMode } from '../../src/components/common/PinLockScreen';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -45,15 +49,22 @@ export default function SettingsScreen() {
     travelerName: 'Explorer',
   });
   const [loading, setLoading] = useState(true);
+  const [pinEnabled, setPinEnabled] = useState(false);
+  const [pinModalVisible, setPinModalVisible] = useState(false);
+  const [pinModalMode, setPinModalMode] = useState<PinLockMode>('setup');
 
   useEffect(() => {
     async function loadSettings() {
-      const saved = await getData<AppSettings>(STORAGE_KEYS.SETTINGS, {
-        defaultCurrency: DEFAULT_CURRENCY,
-        enableNotifications: true,
-        travelerName: 'Explorer',
-      });
+      const [saved, hasPin] = await Promise.all([
+        getData<AppSettings>(STORAGE_KEYS.SETTINGS, {
+          defaultCurrency: DEFAULT_CURRENCY,
+          enableNotifications: true,
+          travelerName: 'Explorer',
+        }),
+        isPinEnabled(),
+      ]);
       setSettings(saved);
+      setPinEnabled(hasPin);
       setLoading(false);
     }
     loadSettings();
@@ -201,6 +212,51 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        {/* Security / PIN Lock */}
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeaderRow}>
+            <Lock color={COLORS.primary} size={20} />
+            <Text style={styles.sectionTitle}>Security & PIN Lock</Text>
+          </View>
+
+          <View style={styles.toggleRow}>
+            <View style={{ flex: 1, marginRight: 10 }}>
+              <Text style={styles.toggleTitle}>4-Digit App PIN</Text>
+              <Text style={styles.toggleDesc}>
+                Require a 4-digit PIN whenever you open or resume TripMate
+              </Text>
+            </View>
+            <Switch
+              value={pinEnabled}
+              onValueChange={(value) => {
+                setPinModalMode(value ? 'setup' : 'disable');
+                setPinModalVisible(true);
+              }}
+              trackColor={{ false: COLORS.border, true: COLORS.primary }}
+              thumbColor={COLORS.white}
+            />
+          </View>
+
+          {pinEnabled && (
+            <TouchableOpacity
+              style={[styles.actionRowBtn, { marginTop: 14 }]}
+              onPress={() => {
+                setPinModalMode('change');
+                setPinModalVisible(true);
+              }}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.actionIconCircle, { backgroundColor: '#E0F2FE' }]}>
+                <KeyRound color="#0284C7" size={18} />
+              </View>
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={styles.actionRowTitle}>Change PIN</Text>
+                <Text style={styles.actionRowDesc}>Update your 4-digit unlock PIN</Text>
+              </View>
+            </TouchableOpacity>
+          )}
+        </View>
+
         {/* Data & Backup */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHeaderRow}>
@@ -265,6 +321,24 @@ export default function SettingsScreen() {
           </Text>
         </View>
       </ScrollView>
+
+      <PinLockScreen
+        visible={pinModalVisible}
+        mode={pinModalMode}
+        onCancel={() => setPinModalVisible(false)}
+        onSuccess={() => {
+          setPinModalVisible(false);
+          if (pinModalMode === 'setup') {
+            setPinEnabled(true);
+            Alert.alert('PIN Enabled', 'Your 4-digit PIN lock is now active.');
+          } else if (pinModalMode === 'disable') {
+            setPinEnabled(false);
+            Alert.alert('PIN Disabled', 'App PIN lock has been turned off.');
+          } else if (pinModalMode === 'change') {
+            Alert.alert('PIN Updated', 'Your 4-digit PIN has been changed.');
+          }
+        }}
+      />
     </SafeAreaView>
   );
 }

@@ -12,6 +12,7 @@ import {
   Modal,
   ActivityIndicator,
 } from 'react-native';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -19,10 +20,11 @@ import {
   Settings,
   Download,
   Upload,
-  Sparkles,
   Trash2,
   Bell,
   ShieldCheck,
+  Lock,
+  KeyRound,
   ChevronRight,
   Plane,
   MapPin,
@@ -38,8 +40,9 @@ import {
   importAllData,
   clearAllAppData,
 } from '../../src/services/storage';
-import { seedSampleData } from '../../src/services/seedData';
 import { sendInstantTestNotification } from '../../src/services/notificationService';
+import { isPinEnabled } from '../../src/services/pinService';
+import { PinLockScreen, PinLockMode } from '../../src/components/common/PinLockScreen';
 import { Trip } from '../../src/types/trip';
 import { calculateDurationDays } from '../../src/utils/date';
 import { formatCurrency } from '../../src/utils/currency';
@@ -50,14 +53,19 @@ export default function ProfileScreen() {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [totalSpent, setTotalSpent] = useState(0);
   const [showSplashPreview, setShowSplashPreview] = useState(false);
+  const [pinEnabled, setPinEnabled] = useState(false);
+  const [pinModalVisible, setPinModalVisible] = useState(false);
+  const [pinModalMode, setPinModalMode] = useState<PinLockMode>('setup');
 
   const loadProfileData = useCallback(async () => {
     try {
-      const [tripsData, expensesData] = await Promise.all([
+      const [tripsData, expensesData, hasPin] = await Promise.all([
         getTrips(),
         getExpenses(),
+        isPinEnabled(),
       ]);
       setTrips(tripsData);
+      setPinEnabled(hasPin);
       const spent = expensesData.reduce(
         (sum, e) => sum + (Number(e.amount) || 0),
         0
@@ -111,24 +119,6 @@ export default function ProfileScreen() {
     }
   };
 
-  const handleSeedSamples = () => {
-    Alert.alert(
-      'Load Sample Trips',
-      'This will populate your app with sample trips (Kyoto, Bali, Swiss Alps) with itineraries, packing lists, and expenses.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Load Demo Data',
-          onPress: async () => {
-            await seedSampleData();
-            await loadProfileData();
-            Alert.alert('Success', 'Sample trip data loaded!');
-          },
-        },
-      ]
-    );
-  };
-
   const handleClearData = () => {
     Alert.alert(
       'Reset All Data',
@@ -165,17 +155,43 @@ export default function ProfileScreen() {
       ]}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header Profile Info */}
-      <View style={styles.profileHeader}>
-        <View style={styles.avatarCircle}>
-          <Image
-            source={require('../../assets/images/app-logo.png')}
-            style={{ width: 72, height: 72, borderRadius: 36 }}
-            resizeMode="contain"
-          />
+      {/* Glassmorphic Common Theme Header with Green-to-White Gradient */}
+      <View style={styles.glassHeaderCard}>
+        <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
+          <Defs>
+            <SvgLinearGradient id="profileGlassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#047857" stopOpacity="0.95" />
+              <Stop offset="30%" stopColor="#059669" stopOpacity="0.90" />
+              <Stop offset="58%" stopColor="#10B981" stopOpacity="0.80" />
+              <Stop offset="82%" stopColor="#D1FAE5" stopOpacity="0.88" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.98" />
+            </SvgLinearGradient>
+            <SvgLinearGradient id="profileGloss" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
+              <Stop offset="35%" stopColor="#FFFFFF" stopOpacity="0.12" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.0" />
+            </SvgLinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#profileGlassGrad)" rx={24} />
+          <Rect width="100%" height="45%" fill="url(#profileGloss)" rx={24} />
+        </Svg>
+
+        <View style={styles.glassOrbTopRight} pointerEvents="none" />
+        <View style={styles.glassOrbBottomLeft} pointerEvents="none" />
+
+        <View style={styles.profileHeaderContent}>
+          <View style={styles.avatarCircle}>
+            <Image
+              source={require('../../assets/images/app-logo.png')}
+              style={{ width: 72, height: 72, borderRadius: 36, overflow: 'hidden' }}
+              resizeMode="contain"
+            />
+          </View>
+          <Text style={styles.userName}>Travel Explorer</Text>
+          <View style={styles.bioBadge}>
+            <Text style={styles.userBio}>Offline-First Wanderer · TripMate</Text>
+          </View>
         </View>
-        <Text style={styles.userName}>Travel Explorer</Text>
-        <Text style={styles.userBio}>Offline-First Wanderer · TripMate</Text>
       </View>
 
       {/* Travel Stats Grid */}
@@ -260,24 +276,70 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Data Management */}
+      {/* Security & Privacy */}
       <View style={styles.menuSection}>
-        <Text style={styles.sectionLabel}>Data & Storage</Text>
+        <Text style={styles.sectionLabel}>Security & Privacy</Text>
 
         <TouchableOpacity
           style={styles.menuItem}
-          onPress={handleSeedSamples}
+          onPress={() => {
+            setPinModalMode(pinEnabled ? 'disable' : 'setup');
+            setPinModalVisible(true);
+          }}
           activeOpacity={0.7}
         >
-          <View style={[styles.menuIconBox, { backgroundColor: '#FEF3C7' }]}>
-            <Sparkles color="#D97706" size={20} />
+          <View style={[styles.menuIconBox, { backgroundColor: '#DCFCE7' }]}>
+            <Lock color="#059669" size={20} />
           </View>
           <View style={styles.menuCenter}>
-            <Text style={styles.menuTitle}>Load Sample Trips</Text>
-            <Text style={styles.menuSub}>Demo Kyoto, Bali & Swiss journeys</Text>
+            <Text style={styles.menuTitle}>App PIN Lock</Text>
+            <Text style={styles.menuSub}>
+              {pinEnabled
+                ? '4-digit PIN protection is active'
+                : 'Protect your trips & expenses with a PIN'}
+            </Text>
           </View>
-          <ChevronRight color={COLORS.secondaryText} size={18} />
+          <View
+            style={[
+              styles.pinStatusPill,
+              pinEnabled ? styles.pinStatusActive : styles.pinStatusOff,
+            ]}
+          >
+            <Text
+              style={[
+                styles.pinStatusText,
+                pinEnabled ? styles.pinStatusTextActive : styles.pinStatusTextOff,
+              ]}
+            >
+              {pinEnabled ? 'ON' : 'OFF'}
+            </Text>
+          </View>
         </TouchableOpacity>
+
+        {pinEnabled && (
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => {
+              setPinModalMode('change');
+              setPinModalVisible(true);
+            }}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.menuIconBox, { backgroundColor: '#E0F2FE' }]}>
+              <KeyRound color="#0284C7" size={20} />
+            </View>
+            <View style={styles.menuCenter}>
+              <Text style={styles.menuTitle}>Change PIN</Text>
+              <Text style={styles.menuSub}>Update your 4-digit unlock PIN</Text>
+            </View>
+            <ChevronRight color={COLORS.secondaryText} size={18} />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Data Management */}
+      <View style={styles.menuSection}>
+        <Text style={styles.sectionLabel}>Data & Storage</Text>
 
         <TouchableOpacity
           style={styles.menuItem}
@@ -357,6 +419,24 @@ export default function ProfileScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      <PinLockScreen
+        visible={pinModalVisible}
+        mode={pinModalMode}
+        onCancel={() => setPinModalVisible(false)}
+        onSuccess={() => {
+          setPinModalVisible(false);
+          if (pinModalMode === 'setup') {
+            setPinEnabled(true);
+            Alert.alert('PIN Enabled', 'Your 4-digit PIN lock is now active.');
+          } else if (pinModalMode === 'disable') {
+            setPinEnabled(false);
+            Alert.alert('PIN Disabled', 'App PIN lock has been turned off.');
+          } else if (pinModalMode === 'change') {
+            Alert.alert('PIN Updated', 'Your 4-digit PIN has been changed.');
+          }
+        }}
+      />
     </ScrollView>
   );
 }
@@ -368,32 +448,83 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 20,
-    paddingBottom: 110,
+    paddingBottom: 104,
   },
-  profileHeader: {
+  glassHeaderCard: {
+    position: 'relative',
+    borderRadius: 24,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.8)',
+    paddingVertical: 22,
+    paddingHorizontal: 20,
+    marginBottom: 20,
+    shadowColor: '#047857',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 18,
+    elevation: 6,
+  },
+  glassOrbTopRight: {
+    position: 'absolute',
+    top: -35,
+    right: -25,
+    width: 125,
+    height: 125,
+    borderRadius: 65,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  glassOrbBottomLeft: {
+    position: 'absolute',
+    bottom: -45,
+    left: -35,
+    width: 135,
+    height: 135,
+    borderRadius: 70,
+    backgroundColor: 'rgba(52, 211, 153, 0.18)',
+  },
+  profileHeaderContent: {
     alignItems: 'center',
-    marginBottom: 24,
   },
   avatarCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: COLORS.primaryLight,
+    width: 82,
+    height: 82,
+    borderRadius: 41,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
-    borderWidth: 2,
-    borderColor: COLORS.primary,
+    borderWidth: 2.5,
+    borderColor: 'rgba(255, 255, 255, 0.95)',
+    shadowColor: '#047857',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 5,
+    overflow: 'hidden',
   },
   userName: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.text,
+    fontSize: 24,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: -0.4,
+    textShadowColor: 'rgba(4, 120, 87, 0.45)',
+    textShadowOffset: { width: 0, height: 1.5 },
+    textShadowRadius: 4,
+  },
+  bioBadge: {
+    backgroundColor: 'rgba(255, 255, 255, 0.24)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.45)',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    marginTop: 6,
   },
   userBio: {
-    fontSize: 13,
-    color: COLORS.secondaryText,
-    marginTop: 4,
+    fontSize: 12,
+    color: '#FFFFFF',
+    fontWeight: '600',
   },
   statsCard: {
     backgroundColor: COLORS.white,
@@ -515,6 +646,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,
+    overflow: 'hidden',
     shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.18,
@@ -525,6 +657,7 @@ const styles = StyleSheet.create({
     width: 124,
     height: 124,
     borderRadius: 62,
+    overflow: 'hidden',
   },
   modalSplashTitle: {
     fontSize: 34,
@@ -571,5 +704,26 @@ const styles = StyleSheet.create({
   modalVersion: {
     fontSize: 11,
     color: '#94A3B8',
+  },
+  pinStatusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  pinStatusActive: {
+    backgroundColor: '#DCFCE7',
+  },
+  pinStatusOff: {
+    backgroundColor: '#F1F5F9',
+  },
+  pinStatusText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  pinStatusTextActive: {
+    color: '#059669',
+  },
+  pinStatusTextOff: {
+    color: '#64748B',
   },
 });

@@ -10,7 +10,9 @@ import {
   TextInput,
   Platform,
   Image,
+  useWindowDimensions,
 } from 'react-native';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -31,12 +33,13 @@ import {
   Globe,
   ChevronRight,
   X,
+  Lock,
 } from 'lucide-react-native';
 
 import { COLORS } from '../../src/constants/colors';
 import { getTrips } from '../../src/services/tripService';
 import { getExpenses } from '../../src/services/expenseService';
-import { seedSampleData } from '../../src/services/seedData';
+import { useAppLock } from '../../src/context/LockContext';
 import { Trip } from '../../src/types/trip';
 import { TripCard } from '../../src/components/trip/TripCard';
 import { formatCurrency } from '../../src/utils/currency';
@@ -67,6 +70,10 @@ const TRAVEL_TIPS = [
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isCompact = width < 380;
+  const isTablet = width >= 768;
+  const { pinEnabled, lockApp, refreshPinStatus } = useAppLock();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [totalSpent, setTotalSpent] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -97,27 +104,14 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       loadData();
-    }, [loadData])
+      refreshPinStatus();
+    }, [loadData, refreshPinStatus])
   );
 
   const onRefresh = () => {
     setRefreshing(true);
     loadData();
   };
-
-  const handleLoadSamples = async () => {
-    setLoading(true);
-    await seedSampleData();
-    await loadData();
-  };
-
-  // Time-aware dynamic greeting
-  const greeting = useMemo(() => {
-    const hour = new Date().getHours();
-    if (hour < 12) return { text: 'Good morning', icon: '☀️' };
-    if (hour < 17) return { text: 'Good afternoon', icon: '🌤️' };
-    return { text: 'Good evening', icon: '🌙' };
-  }, []);
 
   const upcomingTrips = useMemo(
     () => trips.filter((t) => t.status === 'upcoming'),
@@ -158,88 +152,162 @@ export default function HomeScreen() {
   const currentTip = TRAVEL_TIPS[tipIndex];
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: Math.max(insets.top, 24) + 10 },
-      ]}
-      showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          colors={[COLORS.primary]}
-        />
-      }
-    >
-      {/* Top Header Bar */}
-      <View style={styles.header}>
-        <View style={styles.greetingContainer}>
-          <View style={styles.brandRow}>
-            <Image
-              source={require('../../assets/images/app-logo.png')}
-              style={styles.brandLogoHeader}
-              resizeMode="contain"
-            />
-            <Text style={styles.brandTitleText}>TripMate</Text>
-            <View style={styles.greetingBadge}>
-              <Text style={styles.greetingBadgeIcon}>{greeting.icon}</Text>
-              <Text style={styles.greetingBadgeText}>{greeting.text}</Text>
+    <View style={styles.container}>
+      {/* Static Responsive Glassmorphic Header */}
+      <View
+        style={[
+          styles.glassHeaderCard,
+          {
+            marginTop: Math.max(insets.top, 20) + 6,
+            marginHorizontal: isCompact ? 12 : 16,
+            paddingHorizontal: isCompact ? 14 : 16,
+            paddingTop: isCompact ? 14 : 18,
+            paddingBottom: isCompact ? 14 : 16,
+          },
+          isTablet && styles.tabletCardConstrain,
+        ]}
+      >
+        {/* SVG Gradient Background: Green with White */}
+        <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
+          <Defs>
+            <SvgLinearGradient id="glassHeaderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#047857" stopOpacity="0.95" />
+              <Stop offset="30%" stopColor="#059669" stopOpacity="0.90" />
+              <Stop offset="58%" stopColor="#10B981" stopOpacity="0.80" />
+              <Stop offset="82%" stopColor="#D1FAE5" stopOpacity="0.88" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.98" />
+            </SvgLinearGradient>
+            <SvgLinearGradient id="glassGloss" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
+              <Stop offset="35%" stopColor="#FFFFFF" stopOpacity="0.12" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.0" />
+            </SvgLinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#glassHeaderGrad)" rx={24} />
+          <Rect width="100%" height="45%" fill="url(#glassGloss)" rx={24} />
+        </Svg>
+
+        {/* Ambient Decorative Glass Glow Orbs */}
+        <View style={styles.glassOrbTopRight} pointerEvents="none" />
+        <View style={styles.glassOrbBottomLeft} pointerEvents="none" />
+
+        {/* Top Brand, Lock & Profile Row */}
+        <View style={styles.headerTopRow}>
+          <View style={styles.greetingContainer}>
+            <View style={styles.brandRow}>
+              <View style={styles.brandLogoWrap}>
+                <Image
+                  source={require('../../assets/images/app-logo.png')}
+                  style={styles.brandLogoHeader}
+                  resizeMode="contain"
+                />
+              </View>
+              <Text style={styles.brandTitleText}>TripMate</Text>
             </View>
+            <Text
+              style={[
+                styles.headerHeadline,
+                isCompact && { fontSize: 22, marginTop: 4 },
+              ]}
+            >
+              Where to next?
+            </Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>
+              Smart itineraries & group expense vault
+            </Text>
           </View>
-          <Text style={styles.headerHeadline}>Where to next?</Text>
+
+          <View style={styles.headerActionsRow}>
+            <TouchableOpacity
+              style={[
+                styles.lockHeaderButton,
+                isCompact && { width: 38, height: 38, borderRadius: 19 },
+              ]}
+              activeOpacity={0.8}
+              onPress={lockApp}
+              accessibilityLabel={pinEnabled ? 'Lock App' : 'Set App PIN Lock'}
+            >
+              <Lock color="#047857" size={isCompact ? 16 : 18} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.avatarButton}
+              activeOpacity={0.85}
+              onPress={() => router.push('/(tabs)/profile')}
+            >
+              <View
+                style={[
+                  styles.avatarInner,
+                  isCompact && { width: 42, height: 42, borderRadius: 21 },
+                ]}
+              >
+                <Image
+                  source={require('../../assets/images/app-logo.png')}
+                  style={{
+                    width: isCompact ? 30 : 34,
+                    height: isCompact ? 30 : 34,
+                    borderRadius: 17,
+                    overflow: 'hidden',
+                  }}
+                  resizeMode="contain"
+                />
+              </View>
+              {trips.length > 0 && <View style={styles.activeDot} />}
+            </TouchableOpacity>
+          </View>
         </View>
 
-        <TouchableOpacity
-          style={styles.avatarButton}
-          activeOpacity={0.85}
-          onPress={() => router.push('/(tabs)/profile')}
-        >
-          <View style={styles.avatarInner}>
-            <Image
-              source={require('../../assets/images/app-logo.png')}
-              style={{ width: 34, height: 34, borderRadius: 17 }}
-              resizeMode="contain"
-            />
-          </View>
-          {trips.length > 0 && <View style={styles.activeDot} />}
-        </TouchableOpacity>
+        {/* Integrated Glass Search & Filter Pill */}
+        <View style={styles.glassSearchBar}>
+          <Search color={COLORS.primary} size={18} style={styles.searchIcon} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search dream destinations, trips..."
+            placeholderTextColor="#64748B"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            onSubmitEditing={() => {
+              if (searchQuery.trim()) {
+                router.push('/(tabs)/trips');
+              }
+            }}
+          />
+          {searchQuery.trim().length > 0 ? (
+            <TouchableOpacity
+              style={styles.clearBtn}
+              onPress={() => setSearchQuery('')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <X color="#64748B" size={16} />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={styles.filterBtn}
+              onPress={() => router.push('/(tabs)/trips')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <SlidersHorizontal color={COLORS.primary} size={17} />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
-      {/* Modern Search & Filter Pill */}
-      <View style={styles.searchBar}>
-        <Search color={COLORS.secondaryText} size={18} style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search dream destinations, trips..."
-          placeholderTextColor={COLORS.secondaryText}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          onSubmitEditing={() => {
-            if (searchQuery.trim()) {
-              router.push('/(tabs)/trips');
-            }
-          }}
-        />
-        {searchQuery.trim().length > 0 ? (
-          <TouchableOpacity
-            style={styles.clearBtn}
-            onPress={() => setSearchQuery('')}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <X color={COLORS.secondaryText} size={16} />
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            style={styles.filterBtn}
-            onPress={() => router.push('/(tabs)/trips')}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <SlidersHorizontal color={COLORS.primary} size={17} />
-          </TouchableOpacity>
-        )}
-      </View>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={[
+          styles.content,
+          { paddingHorizontal: isCompact ? 14 : 20 },
+          isTablet && styles.tabletCardConstrain,
+        ]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[COLORS.primary]}
+          />
+        }
+      >
 
       {/* Quick Travel Action Pills */}
       <View style={styles.actionPillsContainer}>
@@ -280,17 +348,6 @@ export default function HomeScreen() {
           <ListTodo color={COLORS.primaryDark} size={16} />
           <Text style={styles.actionPillText}>Packing</Text>
         </TouchableOpacity>
-
-        {trips.length === 0 && (
-          <TouchableOpacity
-            style={styles.actionPill}
-            onPress={handleLoadSamples}
-            activeOpacity={0.8}
-          >
-            <Sparkles color="#D97706" size={16} />
-            <Text style={[styles.actionPillText, { color: '#B45309' }]}>Demo</Text>
-          </TouchableOpacity>
-        )}
       </View>
 
       {/* Trending Spotlight Hero Card */}
@@ -392,15 +449,6 @@ export default function HomeScreen() {
               <Plus color={COLORS.white} size={16} />
               <Text style={styles.emptyHeroPrimaryBtnText}>Create Journey</Text>
             </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.emptyHeroSecondaryBtn}
-              onPress={handleLoadSamples}
-              activeOpacity={0.85}
-            >
-              <Sparkles color={COLORS.primaryDark} size={15} />
-              <Text style={styles.emptyHeroSecondaryBtnText}>Load Demo Data</Text>
-            </TouchableOpacity>
           </View>
         </View>
       )}
@@ -497,7 +545,8 @@ export default function HomeScreen() {
           </View>
         </View>
       </TouchableOpacity>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -506,9 +555,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F5F9F6',
   },
+  scrollView: {
+    flex: 1,
+  },
   content: {
-    paddingHorizontal: 20,
-    paddingBottom: 28,
+    paddingTop: 14,
+    paddingBottom: 104,
+  },
+  tabletCardConstrain: {
+    maxWidth: 720,
+    width: '100%',
+    alignSelf: 'center',
   },
   loader: {
     flex: 1,
@@ -516,11 +573,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#F5F9F6',
   },
-  header: {
+  glassHeaderCard: {
+    position: 'relative',
+    borderRadius: 24,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.8)',
+    shadowColor: '#047857',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 18,
+    elevation: 6,
+  },
+  glassOrbTopRight: {
+    position: 'absolute',
+    top: -35,
+    right: -25,
+    width: 125,
+    height: 125,
+    borderRadius: 65,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  glassOrbBottomLeft: {
+    position: 'absolute',
+    bottom: -45,
+    left: -35,
+    width: 135,
+    height: 135,
+    borderRadius: 70,
+    backgroundColor: 'rgba(52, 211, 153, 0.18)',
+  },
+  headerTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 18,
+    alignItems: 'flex-start',
+    marginBottom: 16,
   },
   greetingContainer: {
     flex: 1,
@@ -531,55 +618,89 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 4,
   },
+  brandLogoWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 2,
+    overflow: 'hidden',
+  },
   brandLogoHeader: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    overflow: 'hidden',
   },
   brandTitleText: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: COLORS.primary,
-    letterSpacing: -0.3,
-  },
-  greetingBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
-  },
-  greetingBadgeIcon: {
-    fontSize: 14,
-  },
-  greetingBadgeText: {
-    fontSize: 13,
-    color: COLORS.secondaryText,
-    fontWeight: '600',
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: -0.4,
+    textShadowColor: 'rgba(4, 120, 87, 0.45)',
+    textShadowOffset: { width: 0, height: 1.5 },
+    textShadowRadius: 4,
   },
   headerHeadline: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: COLORS.text,
-    letterSpacing: -0.5,
+    fontSize: 27,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: -0.6,
+    marginTop: 6,
+    textShadowColor: 'rgba(4, 120, 87, 0.35)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 6,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  headerActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginLeft: 10,
+  },
+  lockHeaderButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#047857',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 4,
   },
   avatarButton: {
     position: 'relative',
-    marginLeft: 12,
   },
   avatarInner: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: COLORS.white,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: COLORS.primaryDark,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowColor: '#047857',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    elevation: 4,
   },
   activeDot: {
     position: 'absolute',
@@ -588,25 +709,24 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#10B981',
     borderWidth: 2,
-    borderColor: COLORS.white,
+    borderColor: '#FFFFFF',
   },
-  searchBar: {
+  glassSearchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderRadius: 16,
     paddingHorizontal: 14,
     height: 48,
-    borderWidth: 1,
-    borderColor: 'rgba(22, 131, 74, 0.1)',
-    marginBottom: 16,
-    shadowColor: '#16834A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.95)',
+    shadowColor: '#047857',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
     shadowRadius: 8,
-    elevation: 2,
+    elevation: 3,
   },
   searchIcon: {
     marginRight: 8,

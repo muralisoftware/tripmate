@@ -14,38 +14,50 @@ interface TabIconProps {
 function TabIcon({ focused, color, icon }: TabIconProps) {
   return (
     <View style={[styles.iconWrapper, focused && styles.iconWrapperActive]}>
-      {icon(focused ? COLORS.primary : color, focused)}
+      {icon(focused ? '#059669' : color, focused)}
     </View>
   );
 }
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
-  const bottomInset = insets.bottom > 0 ? insets.bottom : (Platform.OS === 'ios' ? 12 : 8);
+  const bottomOffset = Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 10) + 4;
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: '#7A8B82',
+        tabBarActiveTintColor: '#059669',
+        tabBarInactiveTintColor: '#64748B',
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopWidth: 1,
-          borderTopColor: COLORS.border,
-          height: 60 + bottomInset,
-          paddingTop: 6,
-          paddingBottom: bottomInset,
-          elevation: 12,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -3 },
-          shadowOpacity: 0.05,
-          shadowRadius: 8,
+          position: 'absolute',
+          bottom: bottomOffset,
+          left: 0,
+          right: 0,
+          marginHorizontal: 22,
+          height: 56,
+          borderRadius: 28,
+          backgroundColor: 'rgba(255, 255, 255, 0.94)',
+          borderTopWidth: 0,
+          borderWidth: 1,
+          borderColor: 'rgba(16, 185, 129, 0.12)',
+          paddingTop: 5,
+          paddingBottom: 5,
+          paddingHorizontal: 6,
+          elevation: 6,
+          shadowColor: '#064E3B',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.08,
+          shadowRadius: 12,
+        },
+        tabBarItemStyle: {
+          borderRadius: 22,
+          paddingVertical: 2,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-          marginTop: 2,
+          fontSize: 9.5,
+          fontWeight: '700',
+          marginTop: 0,
         },
       }}
     >
@@ -58,7 +70,7 @@ export default function TabLayout() {
               focused={focused}
               color={color}
               icon={(c, f) => (
-                <Home color={c} size={21} strokeWidth={f ? 2.4 : 1.9} />
+                <Home color={c} size={18} strokeWidth={f ? 2.3 : 1.8} />
               )}
             />
           ),
@@ -74,7 +86,7 @@ export default function TabLayout() {
               focused={focused}
               color={color}
               icon={(c, f) => (
-                <Compass color={c} size={21} strokeWidth={f ? 2.4 : 1.9} />
+                <Compass color={c} size={18} strokeWidth={f ? 2.3 : 1.8} />
               )}
             />
           ),
@@ -90,7 +102,7 @@ export default function TabLayout() {
               focused={focused}
               color={color}
               icon={(c, f) => (
-                <Wallet color={c} size={21} strokeWidth={f ? 2.4 : 1.9} />
+                <Wallet color={c} size={18} strokeWidth={f ? 2.3 : 1.8} />
               )}
             />
           ),
@@ -106,7 +118,7 @@ export default function TabLayout() {
               focused={focused}
               color={color}
               icon={(c, f) => (
-                <User color={c} size={21} strokeWidth={f ? 2.4 : 1.9} />
+                <User color={c} size={18} strokeWidth={f ? 2.3 : 1.8} />
               )}
             />
           ),
@@ -118,14 +130,13 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   iconWrapper: {
-    width: 44,
-    height: 28,
-    borderRadius: 14,
+    width: 34,
+    height: 22,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 1,
   },
   iconWrapperActive: {
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
   },
 });

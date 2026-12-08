@@ -14,6 +14,7 @@ import {
   Keyboard,
   useWindowDimensions,
 } from 'react-native';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -219,70 +220,100 @@ export default function ExpensesScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 20) + 8 }]}>
-        <View>
-          <Text style={styles.screenTitle}>Expense Manager</Text>
-          <Text style={styles.screenSubtitle}>
-            Track budgets and spending
-          </Text>
+      {/* Glassmorphic Common Theme Header with Green-to-White Gradient */}
+      <View
+        style={[
+          styles.glassHeaderCard,
+          { marginTop: Math.max(insets.top, 20) + 6 },
+        ]}
+      >
+        <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
+          <Defs>
+            <SvgLinearGradient id="expensesGlassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor="#047857" stopOpacity="0.95" />
+              <Stop offset="30%" stopColor="#059669" stopOpacity="0.90" />
+              <Stop offset="58%" stopColor="#10B981" stopOpacity="0.80" />
+              <Stop offset="82%" stopColor="#D1FAE5" stopOpacity="0.88" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.98" />
+            </SvgLinearGradient>
+            <SvgLinearGradient id="expensesGloss" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
+              <Stop offset="35%" stopColor="#FFFFFF" stopOpacity="0.12" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.0" />
+            </SvgLinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#expensesGlassGrad)" rx={24} />
+          <Rect width="100%" height="45%" fill="url(#expensesGloss)" rx={24} />
+        </Svg>
+
+        <View style={styles.glassOrbTopRight} pointerEvents="none" />
+        <View style={styles.glassOrbBottomLeft} pointerEvents="none" />
+
+        {/* Header Top Row */}
+        <View style={styles.headerTopRow}>
+          <View>
+            <Text style={styles.screenTitle}>Expense Manager</Text>
+            <Text style={styles.screenSubtitle}>
+              Track budgets and group spending
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={styles.addBtn}
+            onPress={handleOpenAddModal}
+            activeOpacity={0.85}
+          >
+            <Plus color="#047857" size={18} />
+            <Text style={styles.addBtnText}>Add</Text>
+          </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
-          style={styles.addBtn}
-          onPress={handleOpenAddModal}
-          activeOpacity={0.8}
-        >
-          <Plus color={COLORS.white} size={20} />
-          <Text style={styles.addBtnText}>Add</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Trip selector chips */}
-      <View style={styles.tripFilterContainer}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tripChipsScroll}
-        >
-          <TouchableOpacity
-            style={[
-              styles.tripChip,
-              selectedTripId === 'all' && styles.tripChipActive,
-            ]}
-            onPress={() => setSelectedTripId('all')}
+        {/* Trip selector chips */}
+        <View style={styles.tripFilterContainer}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tripChipsScroll}
           >
-            <Text
+            <TouchableOpacity
               style={[
-                styles.tripChipText,
-                selectedTripId === 'all' && styles.tripChipTextActive,
+                styles.tripChip,
+                selectedTripId === 'all' && styles.tripChipActive,
               ]}
+              onPress={() => setSelectedTripId('all')}
             >
-              All Trips
-            </Text>
-          </TouchableOpacity>
-
-          {trips.map((t) => {
-            const isSelected = selectedTripId === t.id;
-            return (
-              <TouchableOpacity
-                key={t.id}
-                style={[styles.tripChip, isSelected && styles.tripChipActive]}
-                onPress={() => setSelectedTripId(t.id)}
+              <Text
+                style={[
+                  styles.tripChipText,
+                  selectedTripId === 'all' && styles.tripChipTextActive,
+                ]}
               >
-                <Text
-                  style={[
-                    styles.tripChipText,
-                    isSelected && styles.tripChipTextActive,
-                  ]}
-                  numberOfLines={1}
+                All Trips
+              </Text>
+            </TouchableOpacity>
+
+            {trips.map((t) => {
+              const isSelected = selectedTripId === t.id;
+              return (
+                <TouchableOpacity
+                  key={t.id}
+                  style={[styles.tripChip, isSelected && styles.tripChipActive]}
+                  onPress={() => setSelectedTripId(t.id)}
                 >
-                  {t.title}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+                  <Text
+                    style={[
+                      styles.tripChipText,
+                      isSelected && styles.tripChipTextActive,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {t.title}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
       </View>
 
       <ScrollView
@@ -633,74 +664,111 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  header: {
+  glassHeaderCard: {
+    position: 'relative',
+    marginHorizontal: 16,
+    borderRadius: 24,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.8)',
+    paddingTop: 18,
+    paddingBottom: 14,
+    paddingHorizontal: 16,
+    marginBottom: 6,
+    shadowColor: '#047857',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 18,
+    elevation: 6,
+  },
+  glassOrbTopRight: {
+    position: 'absolute',
+    top: -35,
+    right: -25,
+    width: 125,
+    height: 125,
+    borderRadius: 65,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  glassOrbBottomLeft: {
+    position: 'absolute',
+    bottom: -45,
+    left: -35,
+    width: 135,
+    height: 135,
+    borderRadius: 70,
+    backgroundColor: 'rgba(52, 211, 153, 0.18)',
+  },
+  headerTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 14,
-    backgroundColor: COLORS.white,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    marginBottom: 12,
   },
   screenTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.text,
+    fontSize: 24,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: -0.5,
+    textShadowColor: 'rgba(4, 120, 87, 0.45)',
+    textShadowOffset: { width: 0, height: 1.5 },
+    textShadowRadius: 4,
   },
   screenSubtitle: {
     fontSize: 13,
-    color: COLORS.secondaryText,
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontWeight: '500',
     marginTop: 2,
   },
   addBtn: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 15,
     paddingVertical: 9,
-    borderRadius: 12,
+    borderRadius: 14,
     gap: 6,
+    shadowColor: '#047857',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    elevation: 3,
   },
   addBtnText: {
-    color: COLORS.white,
-    fontWeight: '700',
+    color: '#047857',
+    fontWeight: '800',
     fontSize: 13,
   },
   tripFilterContainer: {
-    backgroundColor: COLORS.white,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    paddingVertical: 4,
   },
   tripChipsScroll: {
-    paddingHorizontal: 20,
     gap: 8,
   },
   tripChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: COLORS.surfaceSubtle,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(255, 255, 255, 0.95)',
   },
   tripChipActive: {
-    backgroundColor: COLORS.primaryLight,
-    borderColor: COLORS.primary,
+    backgroundColor: '#047857',
+    borderColor: '#047857',
   },
   tripChipText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
-    color: COLORS.secondaryText,
+    color: '#475569',
   },
   tripChipTextActive: {
-    color: COLORS.primaryDark,
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   scrollContent: {
-    padding: 20,
-    paddingBottom: 110,
+    padding: 16,
+    paddingBottom: 104,
   },
   summaryCard: {
     backgroundColor: COLORS.white,

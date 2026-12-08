@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
 import {
   Compass,
@@ -37,6 +38,10 @@ export function TripForm({
   onCancel,
   submitButtonTitle = 'Save Trip',
 }: TripFormProps) {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 380;
+  const isTablet = width >= 768;
+
   const today = getTodayDateString();
   const defaultEnd = addDays(today, 5);
 
@@ -138,11 +143,15 @@ export function TripForm({
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        { paddingHorizontal: isCompact ? 14 : 20 },
+      ]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.section}>
+      <View style={[styles.formInner, isTablet && styles.formInnerTablet]}>
+      <View style={[styles.section, isCompact && styles.sectionCompact]}>
         <Text style={styles.sectionHeader}>Trip Basics</Text>
 
         <AppInput
@@ -207,11 +216,11 @@ export function TripForm({
         </View>
       </View>
 
-      <View style={styles.section}>
+      <View style={[styles.section, isCompact && styles.sectionCompact]}>
         <Text style={styles.sectionHeader}>Dates & Duration</Text>
 
-        <View style={styles.dateRow}>
-          <View style={styles.dateCol}>
+        <View style={[styles.dateRow, isCompact && styles.dateRowCompact]}>
+          <View style={!isCompact ? styles.dateCol : undefined}>
             <AppInput
               label="Start Date *"
               placeholder="YYYY-MM-DD"
@@ -224,7 +233,7 @@ export function TripForm({
               leftIcon={<Calendar color={COLORS.primary} size={18} />}
             />
           </View>
-          <View style={styles.dateCol}>
+          <View style={!isCompact ? styles.dateCol : undefined}>
             <AppInput
               label="End Date *"
               placeholder="YYYY-MM-DD"
@@ -279,7 +288,7 @@ export function TripForm({
         </View>
       </View>
 
-      <View style={styles.section}>
+      <View style={[styles.section, isCompact && styles.sectionCompact]}>
         <Text style={styles.sectionHeader}>Budget & Currency</Text>
 
         {/* Currency selection */}
@@ -336,7 +345,7 @@ export function TripForm({
         />
       </View>
 
-      <View style={styles.section}>
+      <View style={[styles.section, isCompact && styles.sectionCompact]}>
         <Text style={styles.sectionHeader}>Notes & Description</Text>
         <AppInput
           label="Trip Description / Notes"
@@ -368,6 +377,7 @@ export function TripForm({
           />
         )}
       </View>
+      </View>
     </ScrollView>
   );
 }
@@ -377,8 +387,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 20,
+    paddingVertical: 20,
     paddingBottom: 40,
+  },
+  formInner: {
+    width: '100%',
+  },
+  formInnerTablet: {
+    maxWidth: 680,
+    alignSelf: 'center',
   },
   section: {
     backgroundColor: COLORS.white,
@@ -387,6 +404,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
+  },
+  sectionCompact: {
+    padding: 14,
+    borderRadius: 14,
   },
   sectionHeader: {
     fontSize: 16,
@@ -444,11 +465,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
   },
+  dateRowCompact: {
+    flexDirection: 'column',
+    gap: 0,
+  },
   dateCol: {
     flex: 1,
   },
   presetsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginTop: -4,
   },

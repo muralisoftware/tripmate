@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, StyleSheet, SafeAreaView, Platform } from 'react-native';
+import { View, StyleSheet, Platform, KeyboardAvoidingView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../src/constants/colors';
 import { Header } from '../../src/components/common/Header';
@@ -31,19 +32,23 @@ export default function CreateTripScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <Header
         title="Create New Trip"
         subtitle="Plan dates, budget & stops"
         onBack={() => router.back()}
       />
-      <View style={styles.formContainer}>
+      <KeyboardAvoidingView
+        style={styles.formContainer}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+      >
         <TripForm
           onSubmit={handleCreateTrip}
           onCancel={() => router.back()}
           submitButtonTitle="Create Trip"
         />
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -52,7 +57,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.white,
-    paddingTop: Platform.OS === 'android' ? 35 : 0,
   },
   formContainer: {
     flex: 1,

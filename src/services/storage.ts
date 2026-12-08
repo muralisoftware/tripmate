@@ -12,6 +12,7 @@ export const STORAGE_KEYS = {
   FOOD_EXPENSES: '@tripmate/food_expenses',
   ADVANCES: '@tripmate/advances',
   SETTLEMENTS: '@tripmate/settlements',
+  PIN_LOCK: '@tripmate/pin_lock',
 };
 
 export async function getData<T>(key: string, fallback: T): Promise<T> {
