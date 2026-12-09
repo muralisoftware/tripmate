@@ -10,7 +10,9 @@ import {
   Modal,
   SafeAreaView,
   Platform,
+  Image,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import {
   Calendar,
@@ -29,6 +31,10 @@ import {
   ArrowRight,
   Sparkles,
   Users,
+  FolderLock,
+  BookOpen,
+  ImagePlus,
+  X,
 } from 'lucide-react-native';
 
 import { COLORS } from '../../src/constants/colors';
@@ -48,7 +54,10 @@ import {
   togglePackingItem,
 } from '../../src/services/packingService';
 import { getNotesByTrip } from '../../src/services/noteService';
-import { getMembersByTrip } from '../../src/services/groupExpenseService';
+import { getMembersByTrip, getGroupExpensesByTrip } from '../../src/services/groupExpenseService';
+import { getDocumentsByTrip } from '../../src/services/documentService';
+import { exportTripMemoryPdf } from '../../src/services/tripMemoryPdfService';
+import { GroupExpense } from '../../src/types/groupExpense';
 
 import { Trip } from '../../src/types/trip';
 import { Expense } from '../../src/types/expense';
@@ -62,6 +71,8 @@ import {
   getDaysCountdown,
 } from '../../src/utils/date';
 import { formatCurrency } from '../../src/utils/currency';
+import { calculateTripReadiness } from '../../src/utils/countdown';
+import { TripCountdownCard } from '../../src/components/trip/TripCountdownCard';
 
 export default function TripDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -73,15 +84,22 @@ export default function TripDetailScreen() {
   const [packingItems, setPackingItems] = useState<PackingItem[]>([]);
   const [notes, setNotes] = useState<TravelNote[]>([]);
   const [members, setMembers] = useState<TripMember[]>([]);
+  const [groupExpenses, setGroupExpenses] = useState<GroupExpense[]>([]);
+  const [docCount, setDocCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // Edit Modal
   const [editModalVisible, setEditModalVisible] = useState(false);
 
+  // Trip Memory PDF Modal
+  const [memoryModalVisible, setMemoryModalVisible] = useState(false);
+  const [memoryPhotos, setMemoryPhotos] = useState<string[]>([]);
+  const [exportingMemoryPdf, setExportingMemoryPdf] = useState(false);
+
   const loadAllTripData = useCallback(async () => {
     if (!id) return;
     try {
-      const [tripData, expData, itinData, packData, notesData, membersData] =
+      const [tripData, expData, itinData, packData, notesData, membersData, docsData, gExpData] =
         await Promise.all([
           getTripById(id),
           getExpensesByTrip(id),
@@ -89,6 +107,8 @@ export default function TripDetailScreen() {
           getPackingItemsByTrip(id),
           getNotesByTrip(id),
           getMembersByTrip(id),
+          getDocumentsByTrip(id),
+          getGroupExpensesByTrip(id),
         ]);
 
       if (!tripData) {
@@ -104,6 +124,8 @@ export default function TripDetailScreen() {
       setPackingItems(packData);
       setNotes(notesData);
       setMembers(membersData);
+      setGroupExpenses(gExpData);
+      setDocCount(docsData.length);
     } catch (error) {
       console.error(error);
     } finally {
@@ -269,6 +291,20 @@ export default function TripDetailScreen() {
           </View>
         ) : null}
 
+        {/* Live Countdown & Preparation Progress for Upcoming Trips */}
+        {trip.status === 'upcoming' && (
+          <TripCountdownCard
+            trip={trip}
+            readiness={calculateTripReadiness({
+              trip,
+              packingItems,
+              itineraries,
+              notes,
+            })}
+            showTripHeader={false}
+          />
+        )}
+
         {/* Feature Navigation Grid */}
         <View style={styles.featuresGrid}>
           {/* Itinerary */}
@@ -383,6 +419,50 @@ export default function TripDetailScreen() {
                 {members.length > 0
                   ? `${members.length} members · Individual food & bill splits`
                   : 'Track individual food, split bills & export PDF'}
+              </Text>
+            </View>
+            <ChevronRight color={COLORS.secondaryText} size={18} />
+          </TouchableOpacity>
+
+          {/* Document Locker */}
+          <TouchableOpacity
+            style={styles.featureCard}
+            activeOpacity={0.8}
+            onPress={() =>
+              router.push({
+                pathname: '/document-locker',
+                params: { tripId: trip.id },
+              })
+            }
+          >
+            <View style={[styles.featureIconBox, { backgroundColor: '#DCFCE7' }]}>
+              <FolderLock color="#059669" size={22} />
+            </View>
+            <View style={styles.featureInfo}>
+              <Text style={styles.featureTitle}>Document Locker</Text>
+              <Text style={styles.featureSub}>
+                {docCount} {docCount === 1 ? 'document' : 'documents'} stored offline
+              </Text>
+            </View>
+            <ChevronRight color={COLORS.secondaryText} size={18} />
+          </TouchableOpacity>
+
+          {/* Trip Memory PDF */}
+          <TouchableOpacity
+            style={styles.featureCard}
+            activeOpacity={0.8}
+            onPress={() => {
+              setMemoryPhotos([]);
+              setMemoryModalVisible(true);
+            }}
+          >
+            <View style={[styles.featureIconBox, { backgroundColor: '#FEF3C7' }]}>
+              <BookOpen color="#D97706" size={22} />
+            </View>
+            <View style={styles.featureInfo}>
+              <Text style={styles.featureTitle}>Trip Memory PDF</Text>
+              <Text style={styles.featureSub}>
+                Export keepsake PDF with photos, notes & stats
               </Text>
             </View>
             <ChevronRight color={COLORS.secondaryText} size={18} />
@@ -572,6 +652,108 @@ export default function TripDetailScreen() {
             submitButtonTitle="Update Trip"
           />
         </SafeAreaView>
+      </Modal>
+
+      {/* Trip Memory PDF Modal */}
+      <Modal
+        visible={memoryModalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setMemoryModalVisible(false)}
+      >
+        <View style={styles.memoryOverlay}>
+          <View style={styles.memorySheet}>
+            <View style={styles.memoryHeader}>
+              <Text style={styles.memoryTitle}>Export Trip Memory PDF</Text>
+              <TouchableOpacity onPress={() => setMemoryModalVisible(false)}>
+                <X color={COLORS.secondaryText} size={22} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.memoryDesc}>
+              Includes trip statistics, {expenses.length + groupExpenses.length} expenses,{' '}
+              {notes.length} notes, {itineraries.length} itinerary items, and optional photos.
+            </Text>
+
+            <TouchableOpacity
+              style={styles.pickPhotosBtn}
+              onPress={async () => {
+                const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+                if (!perm.granted) {
+                  Alert.alert('Permission Needed', 'Allow photo access to include trip photos.');
+                  return;
+                }
+                const res = await ImagePicker.launchImageLibraryAsync({
+                  mediaTypes: ['images'],
+                  allowsMultipleSelection: true,
+                  quality: 0.75,
+                });
+                if (!res.canceled && res.assets) {
+                  setMemoryPhotos((prev) => [
+                    ...prev,
+                    ...res.assets.map((a) => a.uri),
+                  ]);
+                }
+              }}
+              activeOpacity={0.8}
+            >
+              <ImagePlus color={COLORS.primaryDark} size={18} />
+              <Text style={styles.pickPhotosText}>
+                Add Memory Photos ({memoryPhotos.length} selected)
+              </Text>
+            </TouchableOpacity>
+
+            {memoryPhotos.length > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.photoPreviewRow}
+              >
+                {memoryPhotos.map((uri, idx) => (
+                  <View key={idx} style={styles.photoThumbWrap}>
+                    <Image source={{ uri }} style={styles.photoThumb} />
+                    <TouchableOpacity
+                      style={styles.removePhotoBadge}
+                      onPress={() =>
+                        setMemoryPhotos((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                    >
+                      <X color={COLORS.white} size={12} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+
+            <AppButton
+              title={exportingMemoryPdf ? 'Generating PDF...' : 'Generate & Share Memory PDF'}
+              loading={exportingMemoryPdf}
+              onPress={async () => {
+                if (!trip) return;
+                setExportingMemoryPdf(true);
+                try {
+                  await exportTripMemoryPdf(
+                    {
+                      trip,
+                      expenses,
+                      groupExpenses,
+                      itineraries,
+                      packingItems,
+                      notes,
+                    },
+                    memoryPhotos
+                  );
+                  setMemoryModalVisible(false);
+                } catch (err) {
+                  console.error(err);
+                  Alert.alert('Export Error', 'Could not generate Trip Memory PDF.');
+                } finally {
+                  setExportingMemoryPdf(false);
+                }
+              }}
+            />
+          </View>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -847,5 +1029,72 @@ const styles = StyleSheet.create({
   packingTextDone: {
     textDecorationLine: 'line-through',
     color: COLORS.secondaryText,
+  },
+  memoryOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'flex-end',
+  },
+  memorySheet: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    paddingBottom: 28,
+  },
+  memoryHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  memoryTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  memoryDesc: {
+    fontSize: 13,
+    color: COLORS.secondaryText,
+    lineHeight: 19,
+    marginBottom: 14,
+  },
+  pickPhotosBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 14,
+    paddingVertical: 12,
+    marginBottom: 14,
+  },
+  pickPhotosText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: COLORS.primaryDark,
+  },
+  photoPreviewRow: {
+    gap: 10,
+    paddingBottom: 14,
+  },
+  photoThumbWrap: {
+    position: 'relative',
+  },
+  photoThumb: {
+    width: 72,
+    height: 72,
+    borderRadius: 12,
+  },
+  removePhotoBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: COLORS.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

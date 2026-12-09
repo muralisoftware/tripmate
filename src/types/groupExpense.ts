@@ -31,12 +31,19 @@ export type GroupExpenseCategory =
   | 'Tickets'
   | 'Other';
 
-export type SplitType = 'individual' | 'equal' | 'custom';
+export type SplitType = 'individual' | 'equal' | 'percentage' | 'custom' | 'itemized';
 
 export interface ExpenseSplit {
   memberId: string;
   memberName: string;
   amount: number;
+}
+
+export interface SplitItemEntry {
+  id: string;
+  name: string;
+  amount: number;
+  assignedMemberIds: string[];
 }
 
 export interface GroupExpense {
@@ -50,6 +57,7 @@ export interface GroupExpense {
   date: string;
   splitType: SplitType;
   splits: ExpenseSplit[];
+  splitItems?: SplitItemEntry[];
   notes?: string;
   receiptUri?: string;
   createdAt: string;

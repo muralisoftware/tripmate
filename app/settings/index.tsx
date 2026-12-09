@@ -10,6 +10,7 @@ import {
   Platform,
   Share,
   SafeAreaView,
+  Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -22,10 +23,17 @@ import {
   Check,
   Lock,
   KeyRound,
+  FileText,
+  ExternalLink,
 } from 'lucide-react-native';
 
 import { COLORS } from '../../src/constants/colors';
-import { CURRENCIES, DEFAULT_CURRENCY } from '../../src/constants/config';
+import {
+  CURRENCIES,
+  DEFAULT_CURRENCY,
+  PRIVACY_POLICY_URL,
+  TERMS_URL,
+} from '../../src/constants/config';
 import { Header } from '../../src/components/common/Header';
 import {
   getData,
@@ -310,6 +318,44 @@ export default function SettingsScreen() {
                 Wipe all trips, itineraries, packing items & expenses
               </Text>
             </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* Legal & Policies */}
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeaderRow}>
+            <ShieldCheck color={COLORS.primary} size={20} />
+            <Text style={styles.sectionTitle}>Legal &amp; Policies</Text>
+          </View>
+
+          <TouchableOpacity
+            style={styles.actionRowBtn}
+            onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.actionIconCircle, { backgroundColor: '#DCFCE7' }]}>
+              <ShieldCheck color="#059669" size={18} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.actionRowTitle}>Privacy Policy</Text>
+              <Text style={styles.actionRowDesc}>View online via GitHub Pages</Text>
+            </View>
+            <ExternalLink color={COLORS.secondaryText} size={16} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionRowBtn, { marginTop: 10 }]}
+            onPress={() => Linking.openURL(TERMS_URL).catch(() => {})}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.actionIconCircle, { backgroundColor: '#E0F2FE' }]}>
+              <FileText color="#0284C7" size={18} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.actionRowTitle}>Terms &amp; Conditions</Text>
+              <Text style={styles.actionRowDesc}>Usage terms &amp; disclaimers</Text>
+            </View>
+            <ExternalLink color={COLORS.secondaryText} size={16} />
           </TouchableOpacity>
         </View>
 

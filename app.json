@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "tripmate",
+    "name": "TripMate",
     "slug": "tripmate",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.muralidev.tripmate"
+      "package": "com.muralidev.tripmate",
+      "versionCode": 1
     },
     "web": {
       "bundler": "metro",
@@ -35,7 +36,9 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-document-picker",
+      "expo-image-picker"
     ],
     "experiments": {
       "typedRoutes": true

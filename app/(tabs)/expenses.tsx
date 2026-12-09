@@ -29,6 +29,7 @@ import {
   Keyboard as KeyboardIcon,
   Users,
   ChevronRight,
+  Calculator,
 } from 'lucide-react-native';
 import { COLORS } from '../../src/constants/colors';
 import { EXPENSE_CATEGORIES } from '../../src/constants/config';
@@ -251,21 +252,32 @@ export default function ExpensesScreen() {
 
         {/* Header Top Row */}
         <View style={styles.headerTopRow}>
-          <View>
-            <Text style={styles.screenTitle}>Expense Manager</Text>
-            <Text style={styles.screenSubtitle}>
+          <View style={{ flex: 1, marginRight: 8 }}>
+            <Text style={styles.screenTitle} numberOfLines={1}>Expense Manager</Text>
+            <Text style={styles.screenSubtitle} numberOfLines={1}>
               Track budgets and group spending
             </Text>
           </View>
 
-          <TouchableOpacity
-            style={styles.addBtn}
-            onPress={handleOpenAddModal}
-            activeOpacity={0.85}
-          >
-            <Plus color="#047857" size={18} />
-            <Text style={styles.addBtnText}>Add</Text>
-          </TouchableOpacity>
+          <View style={styles.headerBtnRow}>
+            <TouchableOpacity
+              style={styles.splitBtn}
+              onPress={() => router.push('/split-calculator')}
+              activeOpacity={0.85}
+            >
+              <Calculator color="#047857" size={16} />
+              <Text style={styles.addBtnText}>Split</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.addBtn}
+              onPress={handleOpenAddModal}
+              activeOpacity={0.85}
+            >
+              <Plus color="#047857" size={18} />
+              <Text style={styles.addBtnText}>Add</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Trip selector chips */}
@@ -719,6 +731,25 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.92)',
     fontWeight: '500',
     marginTop: 2,
+  },
+  headerBtnRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  splitBtn: {
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 14,
+    gap: 5,
+    shadowColor: '#047857',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.14,
+    shadowRadius: 6,
+    elevation: 2,
   },
   addBtn: {
     backgroundColor: '#FFFFFF',

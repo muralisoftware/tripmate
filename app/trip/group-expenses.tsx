@@ -86,6 +86,11 @@ import {
 } from '../../src/types/groupExpense';
 import { formatCurrency } from '../../src/utils/currency';
 import { getTodayDateString } from '../../src/utils/date';
+import {
+  calculateEqualSplit,
+  calculatePercentageSplit,
+  calculateCustomSplit,
+} from '../../src/utils/splitCalculator';
 
 type ActiveTab = 'dashboard' | 'food' | 'expenses' | 'members' | 'settlement';
 
@@ -184,6 +189,7 @@ export default function GroupExpensesScreen() {
   const [expSplitType, setExpSplitType] = useState<SplitType>('equal');
   const [expSelectedMembers, setExpSelectedMembers] = useState<string[]>([]);
   const [expCustomSplits, setExpCustomSplits] = useState<Record<string, string>>({});
+  const [expPercentSplits, setExpPercentSplits] = useState<Record<string, string>>({});
   const [expNotes, setExpNotes] = useState('');
 
   // 4. Advance Payment Modal
@@ -471,10 +477,13 @@ export default function GroupExpensesScreen() {
     setExpSplitType('equal');
     setExpSelectedMembers(members.map((m) => m.id));
     const initialCustom: Record<string, string> = {};
+    const initialPct: Record<string, string> = {};
     members.forEach((m) => {
       initialCustom[m.id] = '';
+      initialPct[m.id] = '';
     });
     setExpCustomSplits(initialCustom);
+    setExpPercentSplits(initialPct);
     setExpNotes('');
     setExpenseModalVisible(true);
   };
@@ -512,19 +521,30 @@ export default function GroupExpensesScreen() {
     let calculatedSplits: ExpenseSplit[] = [];
 
     if (expSplitType === 'equal') {
-      if (expSelectedMembers.length === 0) {
-        Alert.alert('Validation Error', 'Please select at least one member to share this expense.');
+      const res = calculateEqualSplit(
+        totalAmt,
+        members
+          .filter((m) => expSelectedMembers.includes(m.id))
+          .map((m) => ({ id: m.id, name: m.name }))
+      );
+      if (!res.isValid) {
+        Alert.alert('Validation Error', res.error || 'Select at least one member.');
         return;
       }
-      const splitAmount = Math.round((totalAmt / expSelectedMembers.length) * 100) / 100;
-      calculatedSplits = expSelectedMembers.map((mId) => {
-        const m = members.find((mem) => mem.id === mId)!;
-        return {
-          memberId: m.id,
-          memberName: m.name,
-          amount: splitAmount,
-        };
-      });
+      calculatedSplits = res.splits;
+    } else if (expSplitType === 'percentage') {
+      const res = calculatePercentageSplit(
+        totalAmt,
+        members.map((m) => ({
+          participant: { id: m.id, name: m.name },
+          percentage: parseFloat(expPercentSplits[m.id]) || 0,
+        }))
+      );
+      if (!res.isValid) {
+        Alert.alert('Percentage Split Error', res.error || 'Percentages must total 100%.');
+        return;
+      }
+      calculatedSplits = res.splits;
     } else if (expSplitType === 'individual') {
       // 100% assigned to payer or selected single member
       calculatedSplits = [
@@ -536,25 +556,21 @@ export default function GroupExpensesScreen() {
       ];
     } else {
       // Custom Split
-      let sum = 0;
-      for (const m of members) {
-        const sAmt = parseFloat(expCustomSplits[m.id]) || 0;
-        sum += sAmt;
-        if (sAmt > 0) {
-          calculatedSplits.push({
-            memberId: m.id,
-            memberName: m.name,
-            amount: sAmt,
-          });
-        }
-      }
-      if (Math.abs(sum - totalAmt) > 0.05) {
+      const res = calculateCustomSplit(
+        totalAmt,
+        members.map((m) => ({
+          participant: { id: m.id, name: m.name },
+          amount: parseFloat(expCustomSplits[m.id]) || 0,
+        }))
+      );
+      if (!res.isValid) {
         Alert.alert(
           'Split Total Mismatch',
-          `The sum of custom splits (${formatCurrency(sum, currency)}) must match the total amount (${formatCurrency(totalAmt, currency)}).`
+          res.error || `The sum of custom splits must match ${formatCurrency(totalAmt, currency)}.`
         );
         return;
       }
+      calculatedSplits = res.splits;
     }
 
     try {
@@ -2142,6 +2158,23 @@ export default function GroupExpensesScreen() {
                 <TouchableOpacity
                   style={[
                     styles.splitTypeBtn,
+                    expSplitType === 'percentage' && styles.splitTypeBtnActive,
+                  ]}
+                  onPress={() => setExpSplitType('percentage')}
+                >
+                  <Text
+                    style={[
+                      styles.splitTypeBtnText,
+                      expSplitType === 'percentage' && styles.splitTypeBtnTextActive,
+                    ]}
+                  >
+                    % Split
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.splitTypeBtn,
                     expSplitType === 'custom' && styles.splitTypeBtnActive,
                   ]}
                   onPress={() => setExpSplitType('custom')}
@@ -2203,6 +2236,36 @@ export default function GroupExpensesScreen() {
                 </View>
               )}
 
+              {/* Percentage Split: % inputs */}
+              {expSplitType === 'percentage' && (
+                <View style={styles.splitMembersSelectBox}>
+                  <Text style={styles.subGroupLabel}>
+                    Enter percentage share (total 100%):
+                  </Text>
+                  {members.map((m) => (
+                    <View key={m.id} style={styles.customSplitInputRow}>
+                      <Text style={styles.customSplitLabel}>{m.name}</Text>
+                      <View style={styles.batchInputWrapper}>
+                        <TextInput
+                          style={styles.batchInput}
+                          placeholder="0"
+                          keyboardType="numeric"
+                          value={expPercentSplits[m.id] || ''}
+                          onChangeText={(text) => {
+                            setExpPercentSplits({
+                              ...expPercentSplits,
+                              [m.id]: text,
+                            });
+                          }}
+                          placeholderTextColor="#9CA3AF"
+                        />
+                        <Text style={styles.batchCurrencyPrefix}>%</Text>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
+
               {/* Custom Split: Amount inputs */}
               {expSplitType === 'custom' && (
                 <View style={styles.splitMembersSelectBox}>
@@ -2234,6 +2297,22 @@ export default function GroupExpensesScreen() {
                   ))}
                 </View>
               )}
+
+              <TouchableOpacity
+                style={styles.smartSplitShortcutBtn}
+                onPress={() => {
+                  setExpenseModalVisible(false);
+                  router.push({
+                    pathname: '/split-calculator',
+                    params: { tripId },
+                  });
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.smartSplitShortcutText}>
+                  Need Item-Based Split, Tax & Tip? Open Smart Split Calculator →
+                </Text>
+              </TouchableOpacity>
 
               <AppInput
                 label="Notes (Optional)"
@@ -3542,17 +3621,36 @@ const styles = StyleSheet.create({
   // Split Types
   splitTypeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 6,
     marginBottom: 14,
   },
   splitTypeBtn: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: 74,
     paddingVertical: 8,
+    paddingHorizontal: 6,
     alignItems: 'center',
     borderRadius: 10,
     backgroundColor: '#F3F4F6',
     borderWidth: 1,
     borderColor: '#E5E7EB',
+  },
+  smartSplitShortcutBtn: {
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.25)',
+  },
+  smartSplitShortcutText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primaryDark,
+    textAlign: 'center',
   },
   splitTypeBtnActive: {
     backgroundColor: COLORS.primaryLight,

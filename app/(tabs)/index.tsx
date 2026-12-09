@@ -34,13 +34,23 @@ import {
   ChevronRight,
   X,
   Lock,
+  Calculator,
+  Timer,
+  FolderLock,
+  PiggyBank,
 } from 'lucide-react-native';
 
 import { COLORS } from '../../src/constants/colors';
 import { getTrips } from '../../src/services/tripService';
 import { getExpenses } from '../../src/services/expenseService';
+import { getPackingItems } from '../../src/services/packingService';
+import { getItineraries } from '../../src/services/itineraryService';
+import { getNotes } from '../../src/services/noteService';
 import { useAppLock } from '../../src/context/LockContext';
 import { Trip } from '../../src/types/trip';
+import { Itinerary, PackingItem } from '../../src/types/itinerary';
+import { TravelNote } from '../../src/types/note';
+import { calculateTripReadiness } from '../../src/utils/countdown';
 import { TripCard } from '../../src/components/trip/TripCard';
 import { formatCurrency } from '../../src/utils/currency';
 import {
@@ -75,6 +85,9 @@ export default function HomeScreen() {
   const isTablet = width >= 768;
   const { pinEnabled, lockApp, refreshPinStatus } = useAppLock();
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [packingItems, setPackingItems] = useState<PackingItem[]>([]);
+  const [itineraries, setItineraries] = useState<Itinerary[]>([]);
+  const [notes, setNotes] = useState<TravelNote[]>([]);
   const [totalSpent, setTotalSpent] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -83,11 +96,17 @@ export default function HomeScreen() {
 
   const loadData = useCallback(async () => {
     try {
-      const [tripsData, expensesData] = await Promise.all([
+      const [tripsData, expensesData, packData, itinData, notesData] = await Promise.all([
         getTrips(),
         getExpenses(),
+        getPackingItems(),
+        getItineraries(),
+        getNotes(),
       ]);
       setTrips(tripsData);
+      setPackingItems(packData);
+      setItineraries(itinData);
+      setNotes(notesData);
       const spent = expensesData.reduce(
         (sum, e) => sum + (Number(e.amount) || 0),
         0
@@ -333,6 +352,42 @@ export default function HomeScreen() {
 
         <TouchableOpacity
           style={styles.actionPill}
+          onPress={() => router.push('/split-calculator')}
+          activeOpacity={0.8}
+        >
+          <Calculator color={COLORS.primaryDark} size={16} />
+          <Text style={styles.actionPillText}>Split</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.actionPill}
+          onPress={() => router.push('/countdown')}
+          activeOpacity={0.8}
+        >
+          <Timer color={COLORS.primaryDark} size={16} />
+          <Text style={styles.actionPillText}>Countdown</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.actionPill}
+          onPress={() => router.push('/document-locker')}
+          activeOpacity={0.8}
+        >
+          <FolderLock color={COLORS.primaryDark} size={16} />
+          <Text style={styles.actionPillText}>Locker</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.actionPill}
+          onPress={() => router.push('/savings-goals')}
+          activeOpacity={0.8}
+        >
+          <PiggyBank color={COLORS.primaryDark} size={16} />
+          <Text style={styles.actionPillText}>Savings</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.actionPill}
           onPress={() => {
             if (trips.length > 0) {
               router.push({
@@ -404,6 +459,37 @@ export default function HomeScreen() {
               days
             </Text>
           </View>
+
+          {(() => {
+            const readiness = calculateTripReadiness({
+              trip: spotlightTrip,
+              packingItems,
+              itineraries,
+              notes,
+            });
+            return (
+              <TouchableOpacity
+                style={styles.spotlightPrepBox}
+                onPress={() => router.push('/countdown')}
+                activeOpacity={0.85}
+              >
+                <View style={styles.spotlightPrepHeader}>
+                  <Text style={styles.spotlightPrepLabel}>Preparation Progress</Text>
+                  <Text style={styles.spotlightPrepPct}>
+                    {readiness.overallPercent}% Ready
+                  </Text>
+                </View>
+                <View style={styles.spotlightPrepTrack}>
+                  <View
+                    style={[
+                      styles.spotlightPrepFill,
+                      { width: `${readiness.overallPercent}%` },
+                    ]}
+                  />
+                </View>
+              </TouchableOpacity>
+            );
+          })()}
 
           <View style={styles.spotlightDivider} />
 
@@ -878,6 +964,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+  },
+  spotlightPrepBox: {
+    marginTop: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderRadius: 12,
+    padding: 10,
+  },
+  spotlightPrepHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  spotlightPrepLabel: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#E6F5EC',
+  },
+  spotlightPrepPct: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#A7F3D0',
+  },
+  spotlightPrepTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    overflow: 'hidden',
+  },
+  spotlightPrepFill: {
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: '#34D399',
   },
   spotlightDateText: {
     fontSize: 12,

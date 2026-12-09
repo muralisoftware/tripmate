@@ -84,6 +84,10 @@ export default function RootLayout() {
           <Stack.Screen name="trip/packing" options={{ headerShown: false }} />
           <Stack.Screen name="trip/notes" options={{ headerShown: false }} />
           <Stack.Screen name="trip/group-expenses" options={{ headerShown: false }} />
+          <Stack.Screen name="split-calculator" options={{ headerShown: false }} />
+          <Stack.Screen name="countdown" options={{ headerShown: false }} />
+          <Stack.Screen name="document-locker" options={{ headerShown: false }} />
+          <Stack.Screen name="savings-goals" options={{ headerShown: false }} />
           <Stack.Screen name="settings/index" options={{ headerShown: false }} />
         </Stack>
 

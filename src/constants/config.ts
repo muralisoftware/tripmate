@@ -49,3 +49,7 @@ export const DEFAULT_PACKING_ITEMS = [
   { name: 'Personal First Aid & Meds', category: 'Medical & Health' },
   { name: 'Reusable Water Bottle', category: 'Miscellaneous' },
 ];
+
+export const WEBSITE_URL = 'https://muralisoftware.github.io/tripmate/';
+export const PRIVACY_POLICY_URL = 'https://muralisoftware.github.io/tripmate/privacy-policy.html';
+export const TERMS_URL = 'https://muralisoftware.github.io/tripmate/terms-and-conditions.html';

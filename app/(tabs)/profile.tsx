@@ -11,6 +11,7 @@ import {
   Image,
   Modal,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -25,6 +26,10 @@ import {
   ShieldCheck,
   Lock,
   KeyRound,
+  FolderLock,
+  PiggyBank,
+  FileText,
+  ExternalLink,
   ChevronRight,
   Plane,
   MapPin,
@@ -33,6 +38,7 @@ import {
   Eye,
 } from 'lucide-react-native';
 import { COLORS } from '../../src/constants/colors';
+import { PRIVACY_POLICY_URL, TERMS_URL } from '../../src/constants/config';
 import { getTrips } from '../../src/services/tripService';
 import { getExpenses } from '../../src/services/expenseService';
 import {
@@ -247,6 +253,21 @@ export default function ProfileScreen() {
 
         <TouchableOpacity
           style={styles.menuItem}
+          onPress={() => router.push('/savings-goals')}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.menuIconBox, { backgroundColor: '#FEF3C7' }]}>
+            <PiggyBank color="#D97706" size={20} />
+          </View>
+          <View style={styles.menuCenter}>
+            <Text style={styles.menuTitle}>Travel Savings Goals</Text>
+            <Text style={styles.menuSub}>Set targets & track trip savings</Text>
+          </View>
+          <ChevronRight color={COLORS.secondaryText} size={18} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.menuItem}
           onPress={() => setShowSplashPreview(true)}
           activeOpacity={0.7}
         >
@@ -279,6 +300,21 @@ export default function ProfileScreen() {
       {/* Security & Privacy */}
       <View style={styles.menuSection}>
         <Text style={styles.sectionLabel}>Security & Privacy</Text>
+
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() => router.push('/document-locker')}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.menuIconBox, { backgroundColor: '#E0F2FE' }]}>
+            <FolderLock color="#0284C7" size={20} />
+          </View>
+          <View style={styles.menuCenter}>
+            <Text style={styles.menuTitle}>Document Locker</Text>
+            <Text style={styles.menuSub}>Offline tickets, hotels & IDs vault</Text>
+          </View>
+          <ChevronRight color={COLORS.secondaryText} size={18} />
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.menuItem}
@@ -371,6 +407,41 @@ export default function ProfileScreen() {
             <Text style={styles.menuSub}>Reset local AsyncStorage</Text>
           </View>
           <ChevronRight color={COLORS.secondaryText} size={18} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Legal & About */}
+      <View style={styles.menuSection}>
+        <Text style={styles.sectionLabel}>Legal &amp; About</Text>
+
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.menuIconBox, { backgroundColor: '#DCFCE7' }]}>
+            <ShieldCheck color="#059669" size={20} />
+          </View>
+          <View style={styles.menuCenter}>
+            <Text style={styles.menuTitle}>Privacy Policy</Text>
+            <Text style={styles.menuSub}>How TripMate protects your offline data</Text>
+          </View>
+          <ExternalLink color={COLORS.secondaryText} size={17} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() => Linking.openURL(TERMS_URL).catch(() => {})}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.menuIconBox, { backgroundColor: '#E0F2FE' }]}>
+            <FileText color="#0284C7" size={20} />
+          </View>
+          <View style={styles.menuCenter}>
+            <Text style={styles.menuTitle}>Terms &amp; Conditions</Text>
+            <Text style={styles.menuSub}>Usage terms &amp; offline backup notes</Text>
+          </View>
+          <ExternalLink color={COLORS.secondaryText} size={17} />
         </TouchableOpacity>
       </View>
 

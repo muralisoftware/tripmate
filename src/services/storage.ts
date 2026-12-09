@@ -13,6 +13,8 @@ export const STORAGE_KEYS = {
   ADVANCES: '@tripmate/advances',
   SETTLEMENTS: '@tripmate/settlements',
   PIN_LOCK: '@tripmate/pin_lock',
+  DOCUMENTS: '@tripmate/documents',
+  SAVINGS_GOALS: '@tripmate/savings_goals',
 };
 
 export async function getData<T>(key: string, fallback: T): Promise<T> {
@@ -67,10 +69,12 @@ export interface BackupData {
   foodExpenses?: any[];
   advances?: any[];
   settlements?: any[];
+  documents?: any[];
+  savingsGoals?: any[];
 }
 
 export async function exportAllData(): Promise<BackupData> {
-  const [trips, expenses, itineraries, packing, notes, settings, members, groupExpenses, foodExpenses, advances, settlements] = await Promise.all([
+  const [trips, expenses, itineraries, packing, notes, settings, members, groupExpenses, foodExpenses, advances, settlements, documents, savingsGoals] = await Promise.all([
     getData(STORAGE_KEYS.TRIPS, []),
     getData(STORAGE_KEYS.EXPENSES, []),
     getData(STORAGE_KEYS.ITINERARIES, []),
@@ -82,6 +86,8 @@ export async function exportAllData(): Promise<BackupData> {
     getData(STORAGE_KEYS.FOOD_EXPENSES, []),
     getData(STORAGE_KEYS.ADVANCES, []),
     getData(STORAGE_KEYS.SETTLEMENTS, []),
+    getData(STORAGE_KEYS.DOCUMENTS, []),
+    getData(STORAGE_KEYS.SAVINGS_GOALS, []),
   ]);
 
   return {
@@ -98,6 +104,8 @@ export async function exportAllData(): Promise<BackupData> {
     foodExpenses,
     advances,
     settlements,
+    documents,
+    savingsGoals,
   };
 }
 
